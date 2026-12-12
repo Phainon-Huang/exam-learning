@@ -36,6 +36,8 @@ const TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 25000);
 const MAX_ANSWER = 2000;
 const RATE = { windowMs: 60000, max: 12 };
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 会话 30 天过期
+// 允许跨域的前端来源（GitHub Pages 等）；默认 * ，可用 ALLOW_ORIGIN 收紧
+const CORS_ORIGIN = process.env.ALLOW_ORIGIN || '*';
 
 // 客观题识别接口（预留）：Key 存在服务端 .env，地址与格式按供应商文档配置。
 // 未配置 OBJECTIVE_API_URL 时返回 501，前端显示「待接入」。
@@ -981,6 +983,11 @@ function serveStatic(req, res) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.setHeader('access-control-allow-origin', CORS_ORIGIN);
+  res.setHeader('access-control-allow-headers', 'content-type, authorization');
+  res.setHeader('access-control-allow-methods', 'GET, POST, PUT, OPTIONS');
+  res.setHeader('access-control-max-age', '86400');
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   const url = new URL(req.url, 'http://localhost');
   const started = Date.now();
   res.on('finish', () => {

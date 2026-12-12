@@ -399,6 +399,23 @@ npm start              # 或 node server.mjs
 - [ ] 用手机打开域名，试一次拍照上传
 - [ ] 平台已开启 HTTPS
 
+## 连接自建后端（Pages + Render）
+
+GitHub Pages 只有静态文件，但可以把 Pages 当作前端、Render 当作后端：
+
+1. 部署 `server.mjs` 到 Render（`render.yaml` 已备好），记下地址，例如 `https://review-lab.onrender.com`。
+2. 打开你的 Pages 站点 → 右下角齿轮 → **后端服务器（可选）** → 填地址 → **测试连接** → **保存并重载**。
+3. 保存后页面不再是静态模式：账号、图片识别、AI 分析、云端同步全部启用。
+4. 想退回纯本地：把地址清空再保存。
+
+服务端已默认开启 CORS（`access-control-allow-origin: *`）。要收紧来源，设置环境变量：
+
+```
+ALLOW_ORIGIN=https://phainon-huang.github.io
+```
+
+注意：跨域时 token 走 `Authorization` 头，不依赖 Cookie；但仍建议只用 HTTPS 地址。
+
 ## 本地存储
 
 | key | 内容 |

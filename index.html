@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="build" content="v20261213-0415">
+<meta name="build" content="v20261213-0425">
 <meta name="description" content="REVIEW LAB - Personal learning and revision workspace">
 <title>REVIEW LAB · Study Space</title>
 <style>
@@ -330,7 +330,7 @@ textarea:focus,input:focus{border-color:#85cdbb}
   <div class="nav-spacer"></div><button class="nav-btn" id="settings-btn" title="设置">⚙</button>
  </aside>
  <main class="content">
-  <header class="topbar"><div><div class="kicker">REVIEW LAB / STUDY SPACE</div><h1 id="page-title">Good afternoon.</h1></div><div class="top-actions"><span class="tiny muted">🔥 2 Days</span><span class="tiny muted" id="build-tag" title="构建版本">v20261213-0415</span><button class="icon-btn" id="account-btn" title="账号与同步">☺</button></div></header>
+  <header class="topbar"><div><div class="kicker">REVIEW LAB / STUDY SPACE</div><h1 id="page-title">Good afternoon.</h1></div><div class="top-actions"><span class="tiny muted">🔥 2 Days</span><span class="tiny muted" id="build-tag" title="构建版本">v20261213-0425</span><button class="icon-btn" id="account-btn" title="账号与同步">☺</button></div></header>
   <section class="page active" id="page-home">
    <div class="intro"><h2>Your learning, your pace.</h2><p>一点一点积累，让每次复习都更有效。</p></div>
    <article class="card hero">
@@ -633,6 +633,14 @@ D. TCP 只能用于局域网
    <p class="preview-note" id="settings-import-note">备份包含题库、练习进度、错题、设置；换设备时先导出，到新设备再导入。</p>
   </div>
   <div class="settings-group">
+   <b class="settings-title">后端服务器（可选）</b>
+   <label class="e-label">服务器地址
+    <input id="settings-api" placeholder="https://your-app.onrender.com">
+   </label>
+   <div class="acc-actions"><button class="btn" id="settings-api-save">保存并重载</button><button class="btn secondary" id="settings-api-test">测试连接</button></div>
+   <p class="preview-note" id="settings-api-note">留空 = 纯本地（静态模式）。填 Render 地址后可用图片识别、AI、账号同步。</p>
+  </div>
+  <div class="settings-group">
    <b class="settings-title">清理</b>
    <div class="acc-actions"><button class="btn secondary" id="settings-restore-demo">恢复示例题库</button><button class="btn secondary" id="settings-clear-progress">清空练习进度</button><button class="btn secondary" id="settings-clear-all">清空全部数据</button></div>
   </div>
@@ -925,7 +933,7 @@ function renderQuestions(list){
   const note=document.getElementById("review-note");
   note.hidden=true;note.textContent="";
   try{
-   const r=await fetch("/api/ai/review",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({questions:list})});
+   const r=await fetch(apiUrl("/api/ai/review"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({questions:list})});
    const j=await r.json().catch(()=>({ok:false,message:"接口返回异常"}));
    if(!r.ok||!j.ok){
     note.hidden=false;
@@ -945,7 +953,7 @@ function renderQuestions(list){
  toggleRaw.addEventListener("click",()=>{previewBody.hidden=!previewBody.hidden;toggleRaw.textContent=previewBody.hidden?"查看原文":"收起原文"});
  async function parseRawText(text){
   try{
-   const r=await fetch("/api/parse",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texts:[text]})});
+   const r=await fetch(apiUrl("/api/parse"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texts:[text]})});
    const j=await r.json().catch(()=>({}));
    if(r.ok&&j.ok&&Array.isArray(j.questions))return j.questions;
   }catch(e){}
@@ -1009,7 +1017,7 @@ function renderQuestions(list){
   const text=(data.texts||[]).join("\n").replace(/\n{3,}/g,"\n\n").trim();
   let parsed=null;
   try{
-   const r=await fetch("/api/parse",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texts:data.texts||[]})});
+   const r=await fetch(apiUrl("/api/parse"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({texts:data.texts||[]})});
    const j=await r.json();
    if(r.ok&&j.ok)parsed=j;
   }catch{}
@@ -1120,6 +1128,8 @@ fileInput.addEventListener("change",()=>runBankOcr([...fileInput.files]));
  ["dragleave","dragend"].forEach(t=>uploadCard.addEventListener(t,()=>uploadCard.classList.remove("dragging")));
  uploadCard.addEventListener("drop",e=>{e.preventDefault();uploadCard.classList.remove("dragging");runBankOcr([...(e.dataTransfer?e.dataTransfer.files:[])])});
 
+ let API_BASE=(()=>{try{return (localStorage.getItem("reviewlab.apiBase")||"").replace(/\/+$/,"")}catch(e){return ""}})();
+ function apiUrl(path){return API_BASE?API_BASE+path:path}
  const AI_ENDPOINT="/api/ai/grade";
  const AI_DEMO={
   translate:{verdict:"译文骨架完整，术语和句式还可以再贴近原文。",points:["把“相辅相成”落成 complement each other，别用 support 代替","“共同维护”改用 jointly uphold，比 together protect 正式","补出英文主语，别照搬中文的无主结构","核对单复数：social order 不加 s，virtue 用单数","句末收成完整句号，避免直译留下的逗号堆叠"]},
@@ -1205,7 +1215,7 @@ fileInput.addEventListener("change",()=>runBankOcr([...fileInput.files]));
   const timer=timeoutMs?setTimeout(()=>controller.abort(),timeoutMs):null;
   let res;
   try{
-   res=await fetch("/api/ocr",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({fileBase64:base64,filename:file.name,mime:file.type||"image/png",model:ocrModel}),signal:controller.signal});
+   res=await fetch(apiUrl("/api/ocr"),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({fileBase64:base64,filename:file.name,mime:file.type||"image/png",model:ocrModel}),signal:controller.signal});
   }catch(e){
    if(e&&e.name==="AbortError")throw new Error("识别超时（"+Math.round(timeoutMs/1000)+" 秒），可换模型或稍后重试");
    throw e;
@@ -1744,7 +1754,7 @@ function renderBankGrid(){
  async function accApi(path,opts){
   const headers=Object.assign({"content-type":"application/json"},(opts&&opts.headers)||{});
   if(accToken)headers.authorization="Bearer "+accToken;
-  const res=await fetch(path,Object.assign({},opts,{headers}));
+  const res=await fetch(apiUrl(path),Object.assign({},opts,{headers}));
   const data=await res.json().catch(()=>({ok:false,message:"接口返回异常"}));
   if(!res.ok||!data.ok)throw Object.assign(new Error(data.message||"请求失败"),{info:data,status:res.status});
   return data;
@@ -2050,12 +2060,17 @@ function renderBankGrid(){
  }
  document.getElementById("d-fav").addEventListener("click",toggleFav);
  // ---------- 设置 ----------
- function settingsOpen(){document.getElementById("settings-modal").hidden=false;loadModelInfo()}
+ function settingsOpen(){
+ document.getElementById("settings-modal").hidden=false;
+ const apiInput=document.getElementById("settings-api");
+ if(apiInput)apiInput.value=API_BASE||"";
+ loadModelInfo();
+}
  function settingsClose(){document.getElementById("settings-modal").hidden=true}
  async function loadModelInfo(){
   const el=document.getElementById("settings-models");
   try{
-   const r=await fetch("/api/health");
+   const r=await fetch(apiUrl("/api/health"));
    const h=await r.json();
    const ocr=(()=>{try{return localStorage.getItem("reviewlab.ocrModel")||h.ocrModel}catch(e){return h.ocrModel}})();
    const lastBackup=(()=>{try{return localStorage.getItem("reviewlab.lastBackup")}catch(e){return null}})();
@@ -2082,6 +2097,30 @@ function renderBankGrid(){
   try{loadModelInfo()}catch(e){}
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  }
+ document.getElementById("settings-api-save").addEventListener("click",()=>{
+  const v=(document.getElementById("settings-api").value||"").trim();
+  let base=v;
+  if(base&&!/^https?:\/\//i.test(base))base="https://"+base;
+  base=base.replace(/\/+$/,"");
+  try{base?localStorage.setItem("reviewlab.apiBase",base):localStorage.removeItem("reviewlab.apiBase")}catch(e){}
+  location.reload();
+ });
+ document.getElementById("settings-api-test").addEventListener("click",async()=>{
+  const note=document.getElementById("settings-api-note");
+  const v=(document.getElementById("settings-api").value||"").trim();
+  let base=v; if(base&&!/^https?:\/\//i.test(base))base="https://"+base;
+  base=base.replace(/\/+$/,"");
+  if(!base){note.textContent="地址为空：当前是纯本地模式。";return}
+  note.textContent="测试中…";
+  try{
+   const ctrl=new AbortController();
+   const t=setTimeout(()=>ctrl.abort(),8000);
+   const r=await fetch(base+"/api/health",{cache:"no-store",signal:ctrl.signal});
+   clearTimeout(t);
+   const j=await r.json().catch(()=>({}));
+   note.textContent=r.ok?("连接成功："+(j.model||"服务正常")+" · OCR "+(j.ocr==="ready"?"已配置":"未配置")):("服务返回 HTTP "+r.status);
+  }catch(e){note.textContent="连不上："+((e&&e.message)||"网络错误")}
+ });
  document.getElementById("settings-export").addEventListener("click",exportBackup);
  document.getElementById("settings-import").addEventListener("click",()=>document.getElementById("settings-file").click());
  document.getElementById("settings-file").addEventListener("change",async()=>{
@@ -2218,9 +2257,12 @@ document.getElementById("settings-clear-progress").addEventListener("click",asyn
  }
  (async()=>{
   try{
-   const r=await fetch("/api/health",{cache:"no-store"});
+   const r=await fetch(apiUrl("/api/health"),{cache:"no-store"});
    if(!r.ok)throw new Error("HTTP "+r.status);
   }catch(e){
+   if(API_BASE){
+    appToast("连不上配置的服务器 "+API_BASE+"，已切回静态模式。检查地址或稍后重试。");
+   }
    enterStaticMode();
   }
  })();
