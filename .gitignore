@@ -1,0 +1,20 @@
+# 依赖
+node_modules/
+
+# 环境变量与密钥（.env.example 除外）
+.env
+.env.*
+!.env.example
+
+# 账号、会话、同步数据（含密码哈希）
+data/
+
+# 开发产物
+artifacts/
+*.log
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/
