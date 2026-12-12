@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: review-lab
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node server.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_ENV
+        value: production
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_MODEL
+        value: deepseek-v4-pro
+      - key: PADDLEOCR_ACCESS_TOKEN
+        sync: false
+      - key: PADDLEOCR_OCR_MODEL
+        value: PP-OCRv6
+      - key: PADDLEOCR_FALLBACK_MODEL
+        value: PaddleOCR-VL-1.6
