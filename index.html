@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="build" content="v20261213-0425">
+<meta name="build" content="v20261213-2015">
 <meta name="description" content="REVIEW LAB - Personal learning and revision workspace">
 <title>REVIEW LAB · Study Space</title>
 <style>
@@ -168,6 +168,7 @@ textarea:focus,input:focus{border-color:#85cdbb}
 .judge-note{margin:12px 0 0;font-size:12px;font-weight:750}
 .judge-note.ok{color:#28896b}
 .judge-note.bad{color:#b25a63}
+.judge-note.skip{color:#8b969e}
 .mk-list{display:flex;flex-direction:column;gap:12px;margin-top:4px}
 .mk-item{padding:18px 20px}
 .mk-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -275,6 +276,8 @@ textarea:focus,input:focus{border-color:#85cdbb}
 .dot.flag{background:#e2b264}
 .sheet-hint{font-size:10px;line-height:1.6;color:#8b969e;margin:12px 0 14px}
 .sheet .btn{width:100%}
+body.answers-hidden #d-answer-card,body.answers-hidden .q-panel .answer-card{display:none!important}
+body.answers-hidden .judge-note{display:none!important}
 .q-head-right{display:flex;align-items:center;gap:10px}
 .flag-btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:5px 9px;font-size:10px;font-weight:750;color:#7b8a88}
 .flag-btn.on{background:#fdf6e8;border-color:#efd9ae;color:#b5812c}
@@ -330,7 +333,7 @@ textarea:focus,input:focus{border-color:#85cdbb}
   <div class="nav-spacer"></div><button class="nav-btn" id="settings-btn" title="设置">⚙</button>
  </aside>
  <main class="content">
-  <header class="topbar"><div><div class="kicker">REVIEW LAB / STUDY SPACE</div><h1 id="page-title">Good afternoon.</h1></div><div class="top-actions"><span class="tiny muted">🔥 2 Days</span><span class="tiny muted" id="build-tag" title="构建版本">v20261213-0425</span><button class="icon-btn" id="account-btn" title="账号与同步">☺</button></div></header>
+  <header class="topbar"><div><div class="kicker">REVIEW LAB / STUDY SPACE</div><h1 id="page-title">Good afternoon.</h1></div><div class="top-actions"><span class="tiny muted">🔥 2 Days</span><span class="tiny muted" id="build-tag" title="构建版本">v20261213-2015</span><button class="icon-btn" id="account-btn" title="账号与同步">☺</button></div></header>
   <section class="page active" id="page-home">
    <div class="intro"><h2>Your learning, your pace.</h2><p>一点一点积累，让每次复习都更有效。</p></div>
    <article class="card hero">
@@ -531,7 +534,7 @@ textarea:focus,input:focus{border-color:#85cdbb}
       <div class="ocr-row" id="d-ocr-row" hidden><button class="ocr-pick" id="d-ocr">⌁ 上传手写稿识别</button><button class="ocr-pick" id="d-camera">⌾ 拍照</button><span class="ocr-note" id="d-ocr-note"></span></div>
       <div class="q-foot"><button class="btn secondary ai-analyze" id="d-analyze" disabled>✦ AI 分析答案</button><div class="q-nav"><button class="btn secondary" id="d-prev">← 上一题</button><button class="btn" id="d-next">跳过本题</button></div></div>
      </article>
-     <article class="card answer-card">
+     <article class="card answer-card" id="d-answer-card">
       <div class="answer-head"><span class="eyebrow">参考答案</span><span class="tag green" id="d-answer-tag">—</span></div>
       <div class="answer-line" id="d-answer"></div>
       <div class="explain" id="d-explain" hidden></div>
@@ -553,7 +556,7 @@ textarea:focus,input:focus{border-color:#85cdbb}
      <div class="sheet-grid" id="sheet-grid"></div>
      <div class="sheet-legend"><span><i class="dot todo"></i>未作答</span><span><i class="dot done"></i>已作答</span><span><i class="dot flag"></i>已标记</span></div>
      <p class="sheet-hint" id="sheet-hint">标记不确定的题，交卷前可从答题卡跳回。</p>
-     <button class="btn" disabled>交卷（待接入）</button>
+     <button class="btn" id="sheet-submit">交卷</button>
     </aside>
    </div>
   </section>
@@ -688,6 +691,7 @@ D. TCP 只能用于局域网
   if(name==="home"&&typeof refreshHome==="function"){try{refreshHome()}catch(e){}}
   if(name==="mistakes"&&typeof renderMistakes==="function"){try{renderMistakes()}catch(e){}}
   if(name==="records"&&typeof renderRecords==="function"){try{renderRecords()}catch(e){}}
+  if(name==="practice"&&typeof syncAnswerVisibility==="function"){try{syncAnswerVisibility()}catch(e){}}
   if(name==="favorites"&&typeof renderFavs==="function"){try{renderFavs()}catch(e){}}
  }
  function go(name){
@@ -712,8 +716,65 @@ D. TCP 只能用于局域网
  const sheetGrid=document.getElementById("sheet-grid"),sheetCount=document.getElementById("sheet-count"),sheetHint=document.getElementById("sheet-hint");
  const Q_STATE={},ADVANCE_MS=420;
  TYPE_ORDER.forEach(t=>Q_STATE[t]={answered:false,flagged:false});
- let bankKey="comprehensive",currentType="single",advanceTimer=null;
+ let bankKey="comprehensive",currentType="single",advanceTimer=null,dataBank=null;
  function bankTypes(){return (BANKS[bankKey]||BANKS.comprehensive).types}
+ function syncAnswerVisibility(){
+  let hidden;
+  if(typeof dataBank!=="undefined"&&dataBank){hidden=!dStore().submitted}
+  else{hidden=!(PROG.demo&&PROG.demo.submitted)}
+  document.body.classList.toggle("answers-hidden",hidden);
+  const b=document.getElementById("sheet-submit");
+  if(b)b.textContent=hidden?"交卷":"重新作答";
+ }
+ async function submitPaper(){
+  if(dataBank){
+   const st=dStore(),qs=dQuestions();
+   const unanswered=qs.filter(q=>!dAnswered(q)).length;
+   if(unanswered&&!(await appConfirm("还有 "+unanswered+" 题未作答，确认交卷？",{title:"交卷",okText:"交卷"})))return;
+   let correct=0,graded=0;
+   qs.forEach(q=>{
+    if(q.type==="text")return;
+    const a=st.answers[dKey(q)]||{};
+    const v=judgeObjective(q,a.picked||[]);
+    if(!v)return;
+    graded++;
+    if(v.correct)correct++;
+    recordAttempt(q,v.correct);
+   });
+   st.submitted=true;
+   saveData();
+   renderDataQuestion();renderDataSheet();renderDataNav();
+   syncAnswerVisibility();
+   appToast("已交卷：客观题答对 "+correct+" / "+graded+(unanswered?"，未作答 "+unanswered+" 题":""));
+  }else{
+   PROG.demo=Object.assign({},PROG.demo,{submitted:true});
+   writeProgress();
+   syncAnswerVisibility();
+   appToast("已交卷，参考答案已显示。");
+  }
+ }
+ async function resetPaper(){
+  if(!(await appConfirm("重新作答会清空本库的作答记录，继续？",{title:"重新作答",okText:"重新开始"})))return;
+  if(dataBank){
+   const st=dStore();
+   st.answers={};st.flags={};st.idx=0;st.submitted=false;
+   saveData();
+   renderDataQuestion();renderDataSheet();renderDataNav();
+  }else{
+   Object.keys(Q_STATE).forEach(t=>{Q_STATE[t]={answered:false,flagged:false}});
+   PROG.demo={state:null,current:null,submitted:false};
+   writeProgress();
+   document.querySelectorAll(".q-panel .choice.selected").forEach(c=>c.classList.remove("selected"));
+   document.querySelectorAll(".q-panel textarea").forEach(t=>{t.value=""});
+   renderSheet();renderNav();
+  }
+  syncAnswerVisibility();
+  appToast("已重置，可以重新作答。");
+ }
+ document.getElementById("sheet-submit").addEventListener("click",()=>{
+  if(document.body.classList.contains("answers-hidden"))submitPaper();
+  else resetPaper();
+ });
  function renderSheet(){
   const list=bankTypes();
   sheetGrid.innerHTML="";
@@ -1397,7 +1458,6 @@ function renderBankGrid(){
   dOcrRow=document.getElementById("d-ocr-row"),dOcrNote=document.getElementById("d-ocr-note"),
   dAnswer=document.getElementById("d-answer"),dAnswerTag=document.getElementById("d-answer-tag"),
   dExplain=document.getElementById("d-explain"),dAi=document.getElementById("d-ai");
- let dataBank=null;
  const dState={};
  function dStore(){return dState[dataBank.id]||(dState[dataBank.id]={idx:0,answers:{},flags:{}})}
  function dQuestions(){return dataBank?dataBank.questions:[]}
@@ -1413,7 +1473,7 @@ function renderBankGrid(){
   try{
    const state={};
    Object.keys(Q_STATE).forEach(t=>{const st=Q_STATE[t];state[t]={answered:!!st.answered,flagged:!!st.flagged,picked:st.picked||[],text:st.text||""}});
-   PROG.demo={state,current:currentType};
+   PROG.demo={state,current:currentType,submitted:!!(PROG.demo&&PROG.demo.submitted)};
    writeProgress();
   }catch(e){}
  }
@@ -1443,7 +1503,7 @@ function renderBankGrid(){
   if(!dataBank)return;
   try{
    const st=dStore();
-   PROG.banks[dataBank.id]={idx:st.idx,answers:st.answers,flags:st.flags};
+   PROG.banks[dataBank.id]={idx:st.idx,answers:st.answers,flags:st.flags,submitted:!!st.submitted};
    writeProgress();
   }catch(e){}
  }
@@ -1454,13 +1514,14 @@ function renderBankGrid(){
   bankNote.hidden=true;
   if(!dState[bank.id]){
    const saved=PROG.banks[bank.id];
-   dState[bank.id]=saved?{idx:saved.idx||0,answers:saved.answers||{},flags:saved.flags||{}}:{idx:0,answers:{},flags:{}};
+   dState[bank.id]=saved?{idx:saved.idx||0,answers:saved.answers||{},flags:saved.flags||{},submitted:!!saved.submitted}:{idx:0,answers:{},flags:{},submitted:false};
   }
   typeTabs.forEach(t=>t.style.display="none");
   qPanels.forEach(p=>p.style.display="none");
   bankNote.hidden=true;
   dataPractice.hidden=false;
   renderDataQuestion();renderDataSheet();renderDataNav();
+  syncAnswerVisibility();
  }
  function closeDataView(){
   dataBank=null;
@@ -1494,15 +1555,15 @@ function renderBankGrid(){
     btn.className="choice"+(q.type==="multi"?" multi":"")+(q.type==="judge"?" judge":"")+(picked.includes(o.key)?" selected":"");
     btn.innerHTML='<span class="opt-key">'+escHtml(o.key)+'</span><span>'+escHtml(o.text)+'</span>';
     btn.addEventListener("click",()=>{
-     const s2=dStore();const cur=(s2.answers[k]=s2.answers[k]||{});
+     const s2=dStore();
+     if(s2.submitted)return;
+     const cur=(s2.answers[k]=s2.answers[k]||{});
      const set=new Set(cur.picked||[]);
      if(q.type==="multi"){set.has(o.key)?set.delete(o.key):set.add(o.key)}
      else{set.clear();set.add(o.key)}
      cur.picked=[...set];
-     const verdict=judgeObjective(q,cur.picked);
-     if(verdict)recordAttempt(q,verdict.correct);
      renderDataQuestion();renderDataSheet();renderDataNav();
-     if(verdict&&verdict.correct){
+     if(q.type!=="multi"){
       clearTimeout(advanceTimer);
       advanceTimer=setTimeout(()=>{const s3=dStore();if(s3.idx<dQuestions().length-1){s3.idx+=1;renderDataQuestion();renderDataSheet();renderDataNav()}},ADVANCE_MS);
      }
@@ -1523,7 +1584,7 @@ function renderBankGrid(){
   dExplain.textContent=q.explanation?"解析："+q.explanation:"";
   dExplain.hidden=!q.explanation;
   dAi.hidden=true;dAi.innerHTML="";
-  applyJudgeStyles(q,a.picked||[]);
+  if(st.submitted)applyJudgeStyles(q,a.picked||[]);
   dAnalyze.disabled=!dAnswered(q);
  }
  function renderDataNav(){
@@ -1872,9 +1933,10 @@ function renderBankGrid(){
    if(v.want.includes(k))btn.classList.add("correct");
    else if((picked||[]).includes(k))btn.classList.add("wrong");
   });
+  const answered=(picked||[]).length>0;
   const note=document.createElement("p");
-  note.className="judge-note "+(v.correct?"ok":"bad");
-  note.textContent=v.correct?"✅ 答对了":("❌ 答错了，正确答案："+(q.answer||"—"));
+  note.className="judge-note "+(answered?(v.correct?"ok":"bad"):"skip");
+  note.textContent=!answered?("未作答 · 正确答案："+(q.answer||"—")):(v.correct?"✅ 答对了":("❌ 答错了，正确答案："+(q.answer||"—")));
   dBody.appendChild(note);
  }
  const MISTAKE_KEY="reviewlab.mistakes.v1";

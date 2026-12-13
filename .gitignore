@@ -23,3 +23,12 @@ Thumbs.db
 _upload/
 review-lab-github/
 review-lab-github.zip
+
+# 打包产物
+review-lab-*.zip
+review-lab-update-*/
+
+# 个人学习资料与截图（不进仓库）
+新建文件夹/
+*.zip
+第九章_*.txt

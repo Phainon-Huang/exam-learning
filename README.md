@@ -326,6 +326,12 @@ OCR 结果下载失败会自动重试一次；网络波动会提示「连接识�
 
 ## 部署
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Phainon-Huang/exam-learning)
+
+点上面的按钮 → 用 GitHub 登录 → Apply，就会按仓库里的 `render.yaml` 建好服务。两个密钥可以留空（账号和同步能用，图片识别与 AI 暂不可用），之后再补。
+
+
+
 ### 方案 A：Render（推荐，免费档够用）
 
 1. 把仓库推到 GitHub。
@@ -415,6 +421,16 @@ ALLOW_ORIGIN=https://phainon-huang.github.io
 ```
 
 注意：跨域时 token 走 `Authorization` 头，不依赖 Cookie；但仍建议只用 HTTPS 地址。
+
+## 交卷模式
+
+答题卡下方是**交卷**按钮，交卷前不显示正确答案：
+
+- 未交卷：参考答案卡片隐藏，选中选项不判对错（只记录作答），仍可随时改答案、跳题、标记
+- 点「交卷」：若还有未作答的题会二次确认；交卷后统一判分，客观题显示 ✅/❌ 与正确答案，未作答显示「未作答 · 正确答案：X」，并弹出得分
+- 交卷后选项锁定，按钮变成「重新作答」，确认后清空本库作答与得分记录
+
+示例题库同样在交卷前隐藏参考答案。
 
 ## 本地存储
 
