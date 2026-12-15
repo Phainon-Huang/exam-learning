@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="build" content="v20261215-2310">
+<meta name="build" content="v20261215-2400">
 <meta name="description" content="REVIEW LAB - Personal learning and revision workspace">
 <title>REVIEW LAB · Study Space</title>
 <style>
@@ -199,7 +199,13 @@ textarea:focus,input:focus{border-color:#85cdbb}
 .e-opt-key{width:22px;height:22px;border-radius:6px;background:#eef8f5;color:#3f7f70;font-size:11px;font-weight:800;display:grid;place-items:center;flex-shrink:0}
 .e-opt-row input{flex:1;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;outline:0;font-family:inherit}
 .e-actions{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
-.bank-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:15px}
+.bank-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 0}
+ .filter-chips{display:flex;flex-wrap:wrap;gap:8px}
+ .filter-chip{border:1px solid var(--line);background:#fff;color:#5f7176;border-radius:999px;padding:8px 14px;font-size:11.5px;font-weight:750}
+ .filter-chip.active{background:#172536;border-color:#172536;color:#fff}
+ .filter-chip span{opacity:.6;font-weight:600;margin-left:5px}
+ .filter-note{font-size:10.5px;color:#8b969e}
+ .bank-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:15px}
 .bank-grid .bank-item{margin-top:0;display:flex;flex-direction:column;align-items:flex-start}
 .bank-grid .bank-item .btn{margin-top:auto}
  .bank-item .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;width:100%}
@@ -313,6 +319,7 @@ body.answers-hidden .judge-note{display:none!important}
  .upload-actions .btn{width:100%}
  .file-hint{max-width:none;text-align:left}
  .type-tabs{gap:7px}
+ .bank-filter{align-items:stretch}.filter-chips{width:100%}.filter-chip{flex:1 1 auto;padding:8px 10px;text-align:center}
  .type-tab{flex:1 1 auto;padding:9px 10px;text-align:center}
  .q-stem{font-size:14px}
  .q-foot{flex-wrap:wrap}
@@ -344,7 +351,7 @@ body.answers-hidden .judge-note{display:none!important}
   <div class="nav-spacer"></div><button class="nav-btn" id="settings-btn" title="设置">⚙</button>
  </aside>
  <main class="content">
-  <header class="topbar"><div><div class="kicker">REVIEW LAB / STUDY SPACE</div><h1 id="page-title">Good afternoon.</h1></div><div class="top-actions"><span class="tiny muted">🔥 2 Days</span><span class="tiny muted" id="build-tag" title="构建版本">v20261215-2310</span><button class="icon-btn" id="account-btn" title="账号与同步">☺</button></div></header>
+  <header class="topbar"><div><div class="kicker">REVIEW LAB / STUDY SPACE</div><h1 id="page-title">Good afternoon.</h1></div><div class="top-actions"><span class="tiny muted">🔥 2 Days</span><span class="tiny muted" id="build-tag" title="构建版本">v20261215-2400</span><button class="icon-btn" id="account-btn" title="账号与同步">☺</button></div></header>
   <section class="page active" id="page-home">
    <div class="intro"><h2>Your learning, your pace.</h2><p>一点一点积累，让每次复习都更有效。</p></div>
    <article class="card hero">
@@ -402,7 +409,12 @@ body.answers-hidden .judge-note{display:none!important}
      <div class="save-row" id="save-row" hidden><input id="save-name" placeholder="题库名称（默认用文件名）"><button class="btn" id="save-bank">保存到题库</button><button class="btn secondary" id="discard-preview">清空预览</button><span class="save-note" id="save-note"></span></div>
     <p class="preview-note">拆题结果仅供导入参考，正式使用前请核对题干、选项与答案。</p>
    </article>
-   <div class="bank-grid" id="bank-grid"></div>
+   <div class="bank-filter" id="bank-filter">
+   <span class="eyebrow">分类</span>
+   <div class="filter-chips" id="filter-chips"></div>
+   <span class="filter-note" id="filter-note"></span>
+  </div>
+  <div class="bank-grid" id="bank-grid"></div>
   </section>
   <section class="page" id="page-practice">
    <div class="intro"><h2>Practice</h2><p>可跳过、可标记，答题卡记录进度。翻译 / 简答 / Paraphrase 作答后可让 AI 给出 5 条改进建议；客观题判定待接入识别接口。</p></div>
@@ -1389,7 +1401,28 @@ fileInput.addEventListener("change",()=>runBankOcr([...fileInput.files]));
   }catch(e){}
   if(DB.banks.length!==before)writeDB(DB);
  })();
- // ---------- 内置预设题库（思政 462 题） ----------
+ // ---------- 内置预设题库（思政 462 题：完整版 + 分章版） ----------
+ const PRESET_VERSION="v20261215-2400";
+ const PRESET_CHAPTERS=[
+  {name:"导论",count:24},
+  {name:"第一章 中国特色社会主义",count:37},
+  {name:"第二章 中国式现代化",count:17},
+  {name:"第三章 党的领导",count:23},
+  {name:"第四章 以人民为中心",count:21},
+  {name:"第五章 全面深化改革",count:22},
+  {name:"第六章 高质量发展",count:30},
+  {name:"第七章 教育科技人才",count:24},
+  {name:"第八章 社会主义民主政治",count:26},
+  {name:"第九章 全面依法治国",count:31},
+  {name:"第十章 社会主义文化",count:32},
+  {name:"第十一章 民生与社会",count:26},
+  {name:"第十二章 生态文明",count:23},
+  {name:"第十三章 国家安全",count:23},
+  {name:"第十四章 国防和军队",count:18},
+  {name:"第十五章 “一国两制”与祖国统一",count:26},
+  {name:"第十六章 中国特色大国外交",count:31},
+  {name:"第十七章 党的建设",count:28}
+ ];
  (function(){
   const el=document.getElementById("preset-bank-data");
   if(!el)return;
@@ -1401,18 +1434,28 @@ fileInput.addEventListener("change",()=>runBankOcr([...fileInput.files]));
    options:Array.isArray(r.o)?r.o.map((text,j)=>({key:String.fromCharCode(65+j),text})):[],
    answer:r.a,explanation:r.e||""
   }));
-  const types=[...new Set(questions.map(q=>q.type))];
-  const built={id:"preset-xisixiang",name:"习近平新时代中国特色社会主义思想（462题）",subject:"思政",preset:true,version:"v20261215-2310",createdAt:"v20261215-2310",types,questions};
-  const idx=DB.banks.findIndex(b=>b.id==="preset-xisixiang");
+  const cloneQ=q=>({...q,options:(q.options||[]).map(o=>({...o}))});
   let changed=false;
-  if(idx>=0){
-   const cur=DB.banks[idx];
-   if(cur.version!=="v20261215-2310"){DB.banks[idx]={...cur,...built,questions};changed=true}
-  }else{
+  const upsert=(bank)=>{
+   const i=DB.banks.findIndex(b=>b.id===bank.id);
+   if(i>=0){
+    const cur=DB.banks[i];
+    if(cur.version!==bank.version){DB.banks[i]={...cur,...bank,questions:bank.questions};changed=true}
+    return;
+   }
    const di=DB.banks.findIndex(b=>b.demo);
-   if(di>=0)DB.banks.splice(di+1,0,built);else DB.banks.unshift(built);
+   if(di>=0)DB.banks.splice(di+1,0,bank);else DB.banks.unshift(bank);
    changed=true;
-  }
+  };
+  upsert({id:"preset-xisixiang",name:"习近平新时代中国特色社会主义思想（462题）",subject:"思政",category:"思政",series:"习思想",order:0,preset:true,version:PRESET_VERSION,createdAt:PRESET_VERSION,types:[...new Set(questions.map(q=>q.type))],questions});
+  let start=0;
+  PRESET_CHAPTERS.forEach((c,ci)=>{
+   const qs=questions.slice(start,start+c.count).map(cloneQ);
+   if(qs.length){
+    upsert({id:"preset-xi-"+String(ci+1).padStart(2,"0"),name:c.name,subject:"思政",category:"思政",series:"习思想",order:ci+1,preset:true,version:PRESET_VERSION,createdAt:PRESET_VERSION,types:[...new Set(qs.map(q=>q.type))],questions:qs});
+   }
+   start+=c.count;
+  });
   if(changed)writeDB(DB);
  })();
  const bankGrid=document.getElementById("bank-grid");
@@ -1437,9 +1480,45 @@ fileInput.addEventListener("change",()=>runBankOcr([...fileInput.files]));
    box.hidden=false;
   });
  }
-function renderBankGrid(){
+function bankCategory(b){
+  if(b.category)return b.category;
+  if(b.demo)return "英语";
+  if(b.preset)return "思政";
+  return "我的导入";
+ }
+ let bankFilter=(()=>{try{return localStorage.getItem("reviewlab.bankFilter")||"全部"}catch(e){return "全部"}})();
+ function renderBankFilter(){
+  const box=document.getElementById("filter-chips");if(!box)return;
+  const cats=[...new Set(DB.banks.map(bankCategory))];
+  if(bankFilter!=="全部"&&!cats.includes(bankFilter))bankFilter="全部";
+  const prio={"思政":0,"英语":1,"我的导入":2};
+  cats.sort((a,b)=>{const ia=a in prio?prio[a]:9,ib=b in prio?prio[b]:9;return (ia-ib)||a.localeCompare(b,"zh")});
+  box.innerHTML="";
+  const add=(key,count)=>{
+   const btn=document.createElement("button");
+   btn.className="filter-chip"+(key===bankFilter?" active":"");
+   btn.innerHTML=escHtml(key)+'<span>'+count+'</span>';
+   btn.addEventListener("click",()=>{
+    bankFilter=key;
+    try{localStorage.setItem("reviewlab.bankFilter",key)}catch(e){}
+    renderBankGrid();
+   });
+   box.appendChild(btn);
+  };
+  add("全部",DB.banks.length);
+  cats.forEach(c=>add(c,DB.banks.filter(b=>bankCategory(b)===c).length));
+  const note=document.getElementById("filter-note");
+  if(note)note.textContent=bankFilter==="全部"?("共 "+DB.banks.length+" 个题库"):(bankFilter+" · "+DB.banks.filter(b=>bankCategory(b)===bankFilter).length+" 个题库");
+ }
+ function renderBankGrid(){
+  renderBankFilter();
   bankGrid.innerHTML="";
-  DB.banks.forEach(b=>{
+  const list=(bankFilter==="全部"?DB.banks.slice():DB.banks.filter(b=>bankCategory(b)===bankFilter)).slice();
+  list.sort((a,b)=>{
+   const ao=typeof a.order==="number"?a.order:999,bo=typeof b.order==="number"?b.order:999;
+   return ao-bo;
+  });
+  list.forEach(b=>{
    const card=document.createElement("article");card.className="card bank-item";
    const cnt=b.demo?b.count:b.questions.length;
    const head=document.createElement("div");head.className="bank-item-head";
@@ -1479,7 +1558,6 @@ function renderBankGrid(){
    bankGrid.appendChild(card);
   });
  }
-
  // 保存导入的题
  let lastParsed=null,lastFileName="";
  const saveRow=document.getElementById("save-row"),saveName=document.getElementById("save-name"),saveNote=document.getElementById("save-note");
@@ -1918,7 +1996,17 @@ function renderBankGrid(){
   const sb=document.getElementById("stat-banks"),sq=document.getElementById("stat-questions"),sa=document.getElementById("stat-answered");
   if(sb){
    sb.textContent=DB.banks.length;
-   sq.textContent=DB.banks.reduce((sum,b)=>sum+(b.demo?(b.count||0):b.questions.length),0);
+   {
+    const seenQ=new Set();let totalQ=0;
+    DB.banks.forEach(b=>{
+     if(b.demo){totalQ+=(b.count||0);return}
+     (b.questions||[]).forEach(q=>{
+      const key=(q.stem||"")+"\u0001"+(q.answer||"");
+      if(!seenQ.has(key)){seenQ.add(key);totalQ++}
+     });
+    });
+    sq.textContent=totalQ;
+   }
    const demoAnswered=TYPE_ORDER.filter(t=>Q_STATE[t]&&Q_STATE[t].answered).length;
    let imported=0;
    DB.banks.forEach(b=>{if(!b.demo)imported+=bankProgress(b).answered});
